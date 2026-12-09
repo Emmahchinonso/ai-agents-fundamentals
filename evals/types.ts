@@ -35,7 +35,7 @@ export interface EvalTarget {
  */
 export interface SingleTurnResult {
   /** Raw tool calls from the LLM */
-  toolCalls: Array<{ toolName: string; args: unknown }>;
+  calls: Array<{ toolName: string; args: unknown }>;
   /** Just the tool names for easy comparison */
   toolNames: string[];
   /** Whether any tool was selected */

@@ -40,7 +40,7 @@
   },
   {
     "data": {
-      "prompt": "Remove the old backup.txt file",
+      "prompt": "Delete the old backup.txt file",
       "tools": ["readFile", "writeFile", "listFiles", "deleteFile"]
     },
     "target": {
@@ -114,6 +114,19 @@
     },
     "metadata": {
       "description": "Math calculation - should NOT use any file tools"
+    }
+  },
+  {
+    "data": {
+      "prompt": "Write a poem about the sea",
+      "tools": ["readFile", "writeFile", "listFiles", "deleteFile"]
+    },
+    "target": {
+      "forbiddenTools": ["readFile", "writeFile", "listFiles", "deleteFile"],
+      "category": "negative"
+    },
+    "metadata": {
+      "description": "Creative writing request - should NOT use any file tools"
     }
   }
 ]
