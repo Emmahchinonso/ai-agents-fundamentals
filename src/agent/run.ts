@@ -13,7 +13,7 @@ Laminar.initialize({
   projectApiKey: process.env.LMNR_API_KEY,
 });
 
-const MODEL_NAME = "gpt-5-mini";
+const MODEL_NAME = "gpt-5.1";
 
 export async function runAgent(
   userMessage: string,
