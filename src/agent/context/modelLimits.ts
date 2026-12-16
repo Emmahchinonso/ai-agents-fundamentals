@@ -10,6 +10,11 @@ export const DEFAULT_THRESHOLD = 0.8;
  * Currently only includes GPT-5 models
  */
 const MODEL_LIMITS: Record<string, ModelLimits> = {
+  "gpt-5.1": {
+    inputLimit: 272000,
+    outputLimit: 128000,
+    contextWindow: 400000,
+  },
   "gpt-5": {
     inputLimit: 272000,
     outputLimit: 128000,
@@ -58,7 +63,7 @@ export function isOverThreshold(
   contextWindow: number,
   threshold: number = DEFAULT_THRESHOLD,
 ): boolean {
-  return false;
+  return totalTokens >= contextWindow * threshold;
 }
 
 /**
@@ -68,5 +73,5 @@ export function calculateUsagePercentage(
   totalTokens: number,
   contextWindow: number,
 ): number {
-  return 0;
+  return (totalTokens / contextWindow) * 100;
 }

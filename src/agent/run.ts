@@ -6,6 +6,14 @@ import { executeTool } from "./executeTool.ts";
 import { SYSTEM_PROMPT } from "./system/prompt.ts";
 import { Laminar } from "@lmnr-ai/lmnr";
 import type { AgentCallbacks, ToolCallInfo } from "../types.ts";
+import {
+  estimateMessagesTokens,
+  getModelLimits,
+  isOverThreshold,
+  calculateUsagePercentage,
+  compactConversation,
+  DEFAULT_THRESHOLD,
+} from "./context/index.ts";
 
 import { filterCompatibleMessages } from "./system/filterMessages.ts";
 
@@ -13,22 +21,27 @@ Laminar.initialize({
   projectApiKey: process.env.LMNR_API_KEY,
 });
 
-const MODEL_NAME = "gpt-5-mini";
+const MODEL_NAME = "gpt-5.1";
 
 export async function runAgent(
   userMessage: string,
   conversationHistory: ModelMessage[],
   callbacks: AgentCallbacks,
 ): Promise<ModelMessage[]> {
+  const modelLimits = getModelLimits(MODEL_NAME);
   // Filter and check if we need to compact the conversation history before starting
   const workingHistory = filterCompatibleMessages(conversationHistory);
 
-  const messages: ModelMessage[] = [
+  let messages: ModelMessage[] = [
     { role: "system", content: SYSTEM_PROMPT },
     ...workingHistory,
     { role: "user", content: userMessage },
   ];
 
+  const preCheckToken = estimateMessagesTokens(messages);
+  if (isOverThreshold(preCheckToken.total, modelLimits.contextWindow)) {
+    messages = await compactConversation(workingHistory, MODEL_NAME);
+  }
   let fullResponse = "";
 
   while (true) {
@@ -41,6 +54,23 @@ export async function runAgent(
         tracer: getTracer(),
       },
     });
+
+    const reportTokenUsage = () => {
+      if (callbacks.onTokenUsage) {
+        const usage = estimateMessagesTokens(messages);
+        callbacks.onTokenUsage({
+          inputTokens: usage.input,
+          outputTokens: usage.output,
+          totalTokens: usage.total,
+          contextWindow: modelLimits.contextWindow,
+          threshold: DEFAULT_THRESHOLD,
+          percentage: calculateUsagePercentage(
+            usage.total,
+            modelLimits.contextWindow,
+          ),
+        });
+      }
+    };
 
     const toolCalls: ToolCallInfo[] = [];
     let currentText = "";
@@ -91,7 +121,7 @@ export async function runAgent(
     if (finishReason !== "tool-calls" || toolCalls.length === 0) {
       const responseMessages = await result.response;
       messages.push(...responseMessages.messages);
-
+      reportTokenUsage();
       break;
     }
 
@@ -113,6 +143,7 @@ export async function runAgent(
           },
         ],
       });
+      reportTokenUsage();
     }
   }
 
